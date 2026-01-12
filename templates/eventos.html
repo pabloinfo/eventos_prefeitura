@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Eventos da prefeitura</title>
+</head>
+<body>
+
+<h2>Cadastro / edição de eventos</h2>
+
+<form method="post">
+    <input type="hidden" name="id" value="{{ evento[0] if evento else '' }}">
+
+    <label>Nome do evento:</label><br>
+    <input type="text" name="nome" value="{{ evento[1] if evento else '' }}"><br><br>
+
+    <label>Data do evento:</label><br>
+    <input type="date" name="data_evento" value="{{ evento[2] if evento else '' }}"><br><br>
+
+    <label>ID do servidor:</label><br>
+    <input type="number" name="servidor_id" value="{{ evento[3] if evento else '' }}"><br><br>
+
+    <label>ID do local:</label><br>
+    <input type="number" name="local_id" value="{{ evento[4] if evento else '' }}"><br><br>
+
+    <button type="submit">Salvar</button>
+</form>
+
+<hr>
+
+<h2>Eventos cadastrados</h2>
+
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>Evento</th>
+        <th>Data</th>
+        <th>Ações</th>
+    </tr>
+
+    {% for e in eventos %}
+    <tr>
+        <td>{{ e[0] }}</td>
+        <td>{{ e[1] }}</td>
+        <td>{{ e[2] }}</td>
+        <td>
+            <a href="/editar/{{ e[0] }}">Editar</a> |
+            <a href="/deletar/{{ e[0] }}">Deletar</a>
+        </td>
+    </tr>
+    {% end %}
+</table>
+
+</body>
+</html>
