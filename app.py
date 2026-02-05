@@ -70,12 +70,43 @@ class DeletarEventoHandler(tornado.web.RequestHandler):
 
         self.redirect("/")
 
+
+# Relatório usando a VIEW
+class RelatorioHandler(tornado.web.RequestHandler):
+    def get(self):
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM vw_eventos_completos ORDER BY data_evento DESC")
+        registros = cursor.fetchall()
+
+        conn.close()
+        self.render("relatorio.html", registros=registros)
+
+
+# Auditoria mostrando as ações dos triggers
+class AuditoriaHandler(tornado.web.RequestHandler):
+    def get(self):
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM auditoria_eventos ORDER BY id DESC")
+        logs = cursor.fetchall()
+
+        conn.close()
+        self.render("auditoria.html", logs=logs)
+
+
 def make_app():
     return tornado.web.Application(
         [
             (r"/", EventoHandler),
             (r"/editar/([0-9]+)", EditarEventoHandler),
             (r"/deletar/([0-9]+)", DeletarEventoHandler),
+
+            # ✅ NOVAS ROTAS
+            (r"/relatorio", RelatorioHandler),
+            (r"/auditoria", AuditoriaHandler),
         ],
         template_path="templates",
         debug=True
@@ -86,4 +117,3 @@ if __name__ == "__main__":
     app.listen(8888)
     print("Servidor rodando em http://localhost:8888")
     tornado.ioloop.IOLoop.current().start()
-

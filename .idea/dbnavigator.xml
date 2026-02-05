@@ -95,7 +95,105 @@ CREATE TRIGGER trg_delete_evento
 BEFORE DELETE ON eventos
 BEGIN
     DELETE FROM contratos WHERE evento_id = OLD.id;
-END;]]></console>
+END;
+
+CREATE TABLE IF NOT EXISTS auditoria_eventos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    acao TEXT NOT NULL,
+    evento_id INTEGER,
+    data_hora TEXT NOT NULL DEFAULT (datetime('now')),
+    detalhe TEXT
+);
+
+DROP TRIGGER IF EXISTS trg_insert_evento;
+DROP TRIGGER IF EXISTS trg_update_evento;
+DROP TRIGGER IF EXISTS trg_delete_evento;
+
+CREATE TRIGGER trg_insert_evento
+AFTER INSERT ON eventos
+BEGIN
+    INSERT INTO contratos(evento_id, valor)
+    VALUES (NEW.id, 0);
+
+    INSERT INTO auditoria_eventos(acao, evento_id, detalhe)
+    VALUES ('INSERT', NEW.id, 'Contrato criado automaticamente com valor 0');
+END;
+
+CREATE TRIGGER trg_update_evento
+AFTER UPDATE ON eventos
+BEGIN
+    INSERT INTO auditoria_eventos(acao, evento_id, detalhe)
+    VALUES ('UPDATE', NEW.id, 'Evento atualizado');
+END;
+
+CREATE TRIGGER trg_delete_evento
+BEFORE DELETE ON eventos
+BEGIN
+    INSERT INTO auditoria_eventos(acao, evento_id, detalhe)
+    VALUES ('DELETE', OLD.id, 'Evento deletado e contratos removidos');
+
+    DELETE FROM contratos WHERE evento_id = OLD.id;
+END;
+
+DROP VIEW IF EXISTS vw_eventos_completos;
+CREATE VIEW vw_eventos_completos AS
+SELECT
+    e.id AS evento_id,
+    e.nome AS evento,
+    e.data_evento,
+    s.nome AS servidor,
+    l.nome AS local,
+    f.nome AS fornecedor,
+    c.valor
+FROM eventos e
+LEFT JOIN servidores s ON e.servidor_id = s.id
+LEFT JOIN locais l ON e.local_id = l.id
+LEFT JOIN contratos c ON e.id = c.evento_id
+LEFT JOIN fornecedores f ON c.fornecedor_id = f.id;
+
+CREATE TRIGGER trg_evento_default
+AFTER INSERT ON eventos
+WHEN NEW.servidor_id IS NULL
+BEGIN
+    UPDATE eventos
+    SET servidor_id = 1
+    WHERE id = NEW.id;
+END;
+
+DROP VIEW IF EXISTS vw_eventos_completos;
+CREATE VIEW vw_eventos_completos AS
+SELECT
+    id AS evento_id,
+    nome AS evento,
+    data_evento
+FROM eventos;
+
+___________________________
+DELIMITER $$
+
+CREATE PROCEDURE sp_limpar_auditoria(IN p_data_limite TEXT)
+BEGIN
+    DELETE FROM auditoria_eventos
+    WHERE data_hora < p_data_limite;
+END $$
+
+DELIMITER ;
+
+------------------------
+DELIMITER $$
+
+CREATE PROCEDURE sp_atualizar_valor_contrato(
+    IN p_evento_id INT,
+    IN p_fornecedor_id INT,
+    IN p_novo_valor REAL
+)
+BEGIN
+    UPDATE contratos
+    SET valor = p_novo_valor
+    WHERE evento_id = p_evento_id AND fornecedor_id = p_fornecedor_id;
+END $$
+
+DELIMITER ;]]></console>
     </connection>
   </component>
   <component name="DBNavigator.Project.DatabaseEditorStateManager">
